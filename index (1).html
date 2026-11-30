@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工作室打卡牆</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=LXGW+WenKai+TC:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"><style>
+/* VOICE: playful little game studio, warm and handmade
+   IDEA: the wall by the studio door: a punch clock, a week planner, and one desk corner per person
+   PICTURE: LED clock bar, a big week grid, four personal zones each with badge, reader, task sheet and cork strip
+   COLOUR and TYPE: mustard wall, cork brown, charcoal LED; pink for art, blue for game team; Noto Sans TC + WenKai + LED mono
+   LAYOUT: header and LED, week table, 2x2 zones (1 column on phones), punch history */
+:root{color-scheme:light dark;--bg:light-dark(#f3c33f,#1c1a15);--ink:light-dark(#1d1b16,#f3ead6);--panel:light-dark(#fff8e6,#2a271f);--line:light-dark(#e6d6a8,#3d392e);--muted:light-dark(#5b4f2c,#b8ad92);--cork:light-dark(#bb8550,#8d6037);--frame:light-dark(#6d4426,#3d2714);--art:#f0508a;--dev:#2f68f5;--bad:light-dark(#c4261d,#ff7b6e);--sans:"Noto Sans TC",system-ui,sans-serif;--hand:"LXGW WenKai TC","Noto Sans TC",cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--dev);outline-offset:2px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0;text-wrap:balance}
+h2{font-size:22px;margin:0;font-weight:900}
+h3{font-size:16px;margin:0 0 8px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;padding-bottom:12px}
+.sub{margin:6px 0 0;color:var(--muted)}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.who label{font-weight:700}
+select,input[type=date],input[type=time],.tin{min-height:44px;font-size:16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);padding:0 10px}
+.ghost,.primary,.chip{min-height:44px;border-radius:10px;padding:0 16px;font-weight:700;border:2px solid var(--ink);background:transparent}
+.primary{background:var(--ink);color:var(--bg)}
+.chip{background:#e5322d;border-color:#e5322d;color:#fff;animation:pulse 1.6s infinite}
+.chip.due{background:var(--ink);border-color:var(--ink);color:var(--bg);animation:none}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(229,50,45,.25)}}
+.ledbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;background:linear-gradient(160deg,#3a3e44,#1b1d20 70%);border-radius:16px;padding:12px 18px;color:#c9ced4;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 26px -18px rgba(0,0,0,.6)}
+.led{background:#0b100b;border:3px solid #0a0a0a;border-radius:10px;padding:6px 14px;color:#ff9a2e;box-shadow:inset 0 0 16px rgba(0,0,0,.9);font:clamp(30px,6vw,42px)/1 "Share Tech Mono",monospace;text-shadow:0 0 10px currentColor;white-space:nowrap}
+.ledmsg{flex:1;font-size:15px;color:#ffc98a;min-width:180px}
+.led.in{animation:lin 2.4s}.led.out{animation:lout 2.4s}
+@keyframes lin{0%,60%{color:#5dff9a}}@keyframes lout{0%,60%{color:#7cc4ff}}
+.lamp{width:14px;height:14px;border-radius:50%;background:#4a1c1c;box-shadow:inset 0 2px 3px rgba(0,0,0,.6);flex:none}
+.lamp.in{background:#4dff88;box-shadow:0 0 14px #4dff88}.lamp.out{background:#6fbaff;box-shadow:0 0 14px #6fbaff}
+.jump{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px}
+.jump button{flex:none;min-height:40px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);padding:0 14px;font-weight:700;font-size:14px}
+.jump .t-art,.jump .t-dev{border-color:var(--tc)}
+.sechead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.sechead h2{margin-inline-end:auto}
+.wlabel{font-weight:700;white-space:nowrap}
+.panel{background:var(--panel);border-radius:14px;padding:6px 14px}
+.scroll{overflow-x:auto}
+.week{min-width:820px;table-layout:fixed}
+.week th:first-child,.week td:first-child{width:92px}
+.week td{vertical-align:top;border-inline-start:1px solid var(--line);padding:6px 5px}
+.week td:first-child{border-inline-start:0;font-weight:700;vertical-align:middle}
+.week .tdy{background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.week th.tdy{color:var(--ink)}
+.tk{display:block;width:100%;text-align:start;border:0;border-inline-start:4px solid var(--tc);background:color-mix(in srgb,var(--tc) 13%,var(--panel));border-radius:6px;padding:4px 6px;margin-bottom:5px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.tk b{display:block;font-size:12px;color:var(--muted)}
+.tk.done{opacity:.5;text-decoration:line-through}
+.tk.late{background:color-mix(in srgb,var(--bad) 16%,var(--panel));border-color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:700}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tc);margin-inline-end:6px}
+.t-art{--tc:var(--art)}.t-dev{--tc:var(--dev)}
+.zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.5vw,32px)}
+@media(max-width:1000px){.zones{grid-template-columns:minmax(0,1fr)}}
+.zone{background:color-mix(in srgb,var(--tc) 9%,var(--panel));border-radius:20px;padding:0 0 18px;overflow:hidden;box-shadow:0 18px 28px -22px rgba(0,0,0,.6);scroll-margin-top:72px}
+.zhead{display:flex;align-items:center;gap:12px;background:var(--tc);color:#fff;padding:12px 18px}
+.zhead h2{font-size:26px;color:#fff}
+.zhead span{font-size:14px;font-weight:700;opacity:.9}
+.zhead .me{margin-inline-start:auto;background:#fff;color:var(--tc);border-radius:99px;padding:2px 10px;font-size:13px}
+.zbody{padding:16px 18px 0;display:grid;gap:20px}
+.punchrow{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+.badge{position:relative;background:#fffdf8;color:#1d1b16;border:0;border-radius:12px;padding:0 6px 12px;display:grid;justify-items:center;gap:4px;overflow:hidden;box-shadow:0 10px 16px -10px rgba(0,0,0,.55);transition:transform .2s;font-family:var(--sans)}
+.badge:hover{transform:translateY(-3px) rotate(-1.5deg)}
+.hole{width:30px;height:7px;border-radius:4px;background:#d8d1c2;margin-top:9px}
+.bandc{width:calc(100% + 12px);background:var(--tc);color:#fff;font-size:13px;font-weight:700;padding:3px 0}
+.av{width:46px;height:46px;border-radius:50%;background:color-mix(in srgb,var(--tc) 16%,#fff);color:var(--tc);display:grid;place-items:center;font-weight:900;font-size:21px;margin-top:4px}
+.bn{font-weight:700;font-size:16px}
+.reader{background:#26292d;border-radius:14px;padding:12px 14px;color:#c9ced4;font-size:13px}
+.slot{height:12px;border-radius:6px;background:#060707;box-shadow:inset 0 3px 4px #000,0 1px 0 rgba(255,255,255,.14);margin:6px 0 10px}
+.pst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;color:#fff}
+.pst div{background:#111316;border-radius:8px;padding:6px 8px}
+.pst small{display:block;color:#9aa1a8;font-size:12px}
+.pst b{font:20px/1.2 "Share Tech Mono",monospace;color:#ffb460;white-space:nowrap}
+.bs{font-size:13px;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.s-on{background:#d6f7e1;color:#0f6a33}.s-off{background:#e9e9e9;color:#555}.s-none{background:#fff0cf;color:#8a5a00}
+.flying{position:fixed;z-index:60;margin:0;pointer-events:none}
+.sheetp{background:var(--panel);border-radius:12px;padding:12px 12px 6px}
+.tasks td{padding:7px 4px;vertical-align:top}
+.tasks .ck{width:44px}
+.ckl{display:grid;place-items:center;width:40px;height:36px;cursor:pointer}
+.ckl input{width:22px;height:22px;accent-color:var(--tc);margin:0}
+.tasks .tt{overflow-wrap:anywhere}
+.tasks button.tl{border:0;background:none;padding:0;text-align:start;font:inherit;color:inherit}
+.tasks tr.done .tt{text-decoration:line-through;color:var(--muted)}
+.dl{font-size:13px;white-space:nowrap}
+.flag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 6px;margin-inline-start:4px}
+.f-late{background:var(--bad);color:#fff}.f-today{background:var(--ink);color:var(--bg)}
+.addf{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;margin:10px 0 6px}
+.addf .tin{width:100%}
+@media(max-width:560px){.addf{grid-template-columns:1fr 1fr}.addf .tin{grid-column:1/-1}.addf .primary{grid-column:1/-1}.punchrow{grid-template-columns:104px minmax(0,1fr);gap:12px}.pst{grid-template-columns:minmax(0,1fr)}.pst div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:3px 8px}.pst b{font-size:17px}}
+.none{color:var(--muted);font-size:14px;margin:6px 0}
+details summary{cursor:pointer;font-size:14px;color:var(--muted);min-height:36px;display:flex;align-items:center}
+.cork{background-color:var(--cork);background-image:radial-gradient(rgba(60,30,8,.35) 1px,transparent 1.6px),radial-gradient(rgba(255,228,180,.22) 1px,transparent 1.6px);background-size:9px 9px,13px 13px;background-position:0 0,4px 6px;border:10px solid var(--frame);border-radius:10px;padding:16px 12px;box-shadow:inset 0 0 26px rgba(0,0,0,.4)}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.note{position:relative;display:block;width:100%;min-height:120px;text-align:start;border:0;color:#2b2414;background:linear-gradient(to bottom,rgba(255,255,255,.4),transparent 35%),var(--p);padding:24px 12px 10px;transform:rotate(var(--r,0deg));box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 14px -7px rgba(0,0,0,.5);font-family:var(--hand);transition:transform .2s}
+.note:hover{transform:rotate(0deg) scale(1.03)}
+.c-yellow{--p:#ffe76a}.c-pink{--p:#ffb7d0}.c-mint{--p:#b0f0cb}.c-blue{--p:#b8d6ff}
+.pin{position:absolute;top:6px;left:50%;width:15px;height:15px;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle at 35% 30%,#ff8a80,#d32020 60%,#8d0f0f);box-shadow:2px 3px 3px rgba(0,0,0,.35)}
+.nfrom{display:block;font-size:13px;font-family:var(--sans);color:#6a5a33}
+.ntext{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.45;margin:4px 0 6px;overflow-wrap:anywhere}
+.nmeta{display:block;font-size:13px;font-family:var(--sans);color:#6a5a33}
+.note.new::after{content:"新";position:absolute;top:-9px;right:-7px;background:#e5322d;color:#fff;font:700 13px var(--sans);padding:2px 8px;border-radius:99px;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.note.fresh{animation:drop .7s cubic-bezier(.2,.9,.3,1.3) both,wig .5s .9s 3}
+.note.stuck{animation:thunk .35s ease-out}.note.stuck .pin{animation:pinIn .4s both}
+@keyframes drop{from{transform:translateY(-50px) rotate(calc(var(--r) - 12deg)) scale(1.2);opacity:0}}
+@keyframes wig{25%{transform:rotate(calc(var(--r) + 4deg))}75%{transform:rotate(calc(var(--r) - 4deg))}}
+@keyframes thunk{0%{transform:rotate(var(--r)) scale(1.06)}60%{transform:rotate(var(--r)) scale(.96)}}
+@keyframes pinIn{from{transform:translate(-50%,-26px) scale(1.5);opacity:0}}
+.lanebtn{width:100%;min-height:44px;border:2px dashed rgba(255,246,225,.75);background:transparent;color:#fff6e1;border-radius:8px;font-size:14px;font-weight:700;margin-top:14px}
+.empty{color:#fff3da;font-size:14px;margin:0;opacity:.9}
+.foot{font-size:13px;color:var(--muted);margin:14px 0 0}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(22,16,8,.6);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.paper{position:relative;width:min(480px,100%);max-height:92vh;overflow:auto;background:var(--p,#fffaf0);color:#2b2414;padding:30px 22px 18px;box-shadow:0 30px 50px -20px rgba(0,0,0,.6);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.paper h3{margin:0 0 12px;font-size:22px}
+.paper .primary{background:#1d1b16;color:#fff;border-color:#1d1b16}.paper .ghost{border-color:#2b2414}
+.paper select,.paper input[type=date],.paper input[type=time]{background:#fff;color:#2b2414;border-color:#2b2414;width:100%}
+.lbl{display:block;font-size:13px;font-weight:700;margin:12px 0 6px;color:#5e5030}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tos,.sw,.pick{display:flex;flex-wrap:wrap;gap:8px}
+.to{min-height:44px;padding:4px 14px;border-radius:99px;border:2px solid #2b2414;background:rgba(255,255,255,.5);font-weight:700}
+.to small{font-weight:500;margin-inline-start:6px;font-size:13px}
+.to.on{background:#2b2414;color:#fff}
+.swc{width:44px;height:44px;border-radius:50%;border:3px solid rgba(0,0,0,.15);background:var(--p)}
+.swc.on{border-color:#2b2414}
+.lined{width:100%;min-height:150px;border:0;resize:vertical;background:repeating-linear-gradient(transparent 0 33px,rgba(0,0,0,.14) 33px 34px);font:20px/34px var(--hand);padding:0 2px;margin-top:12px;color:#2b2414}
+.lined:focus{outline:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.sp{flex:1}
+.cnt{font-size:13px;color:#6a5a33}
+.vmeta{font-size:13px;color:#6a5a33;margin:0}
+.vtext{font:22px/1.6 var(--hand);white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 14px}
+.replies{list-style:none;margin:0;padding:0;border-top:2px dashed rgba(0,0,0,.2)}
+.replies li{font:17px/1.5 var(--hand);padding:8px 0;border-bottom:1px dashed rgba(0,0,0,.15);overflow-wrap:anywhere}
+.replies b{font-family:var(--sans);font-size:14px;margin-inline-end:8px}
+.replies time{float:inline-end;font:13px var(--sans);color:#6a5a33;margin-inline-start:8px}
+.rrow{display:flex;gap:8px;margin-top:12px}
+.rrow input,.fld{flex:1;min-height:44px;font:18px var(--hand);border:0;border-bottom:2px solid #2b2414;background:rgba(255,255,255,.4);padding:0 8px;color:#2b2414}
+.fld{width:100%;font-family:var(--sans);font-size:16px}
+.ckrow{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700;min-height:44px}
+.ckrow input{width:22px;height:22px}
+.danger{border-color:#b3261e!important;color:#b3261e}
+.pickme{min-height:52px;padding:6px 16px;border-radius:12px;border:2px solid var(--tc);background:#fff;font-weight:700;color:#1d1b16}
+.pickme small{display:block;font-weight:500;font-size:13px;color:var(--tc)}
+.toast{visibility:hidden;position:fixed;left:50%;bottom:20px;z-index:70;transform:translate(-50%,160%);background:#1d1b16;color:#fff;padding:10px 12px 10px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;max-width:min(92vw,520px);box-shadow:0 12px 30px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.toast.show{visibility:visible;transform:translate(-50%,0)}
+.toast button{min-height:40px;border-radius:8px;border:0;background:#f3c33f;color:#1d1b16;font-weight:700;padding:0 14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--muted);font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html{scroll-padding-top:72px}
+.sticky{position:sticky;top:0;z-index:40;display:flex;gap:8px;overflow-x:auto;padding:10px max(4vw,16px);background:var(--bg);box-shadow:0 8px 14px -12px rgba(0,0,0,.6)}
+.sticky button{flex:none;min-height:42px;border-radius:99px;border:2px solid var(--ink);background:var(--panel);padding:0 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.sticky button.t-art,.sticky button.t-dev{border-color:var(--tc)}
+.sticky button.hot{background:#e5322d;border-color:#e5322d;color:#fff}
+.sticky button.mine{background:var(--ink);color:var(--bg)}
+.iam{font-weight:700;background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:8px 14px;white-space:nowrap}
+.only{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}.only input{width:20px;height:20px}
+.soonlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.soon{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:10px 12px;box-shadow:0 10px 16px -14px rgba(0,0,0,.6)}
+.soon.mine{outline:3px solid var(--tc)}
+.cd{flex:none;width:64px;border-radius:12px;background:var(--tc);color:#fff;text-align:center;padding:6px 0;line-height:1.1}
+.cd b{display:block;font:28px/1 "Share Tech Mono",monospace}.cd small{font-size:12px;font-weight:700}
+.cd.late{background:var(--bad)}.cd.zero{background:var(--ink);color:var(--bg)}
+.soon .sx{flex:1}.soon .sx b{display:block;overflow-wrap:anywhere}.soon .sx small{color:var(--muted);font-size:13px}
+.soon .ckl{flex:none}
+.f-left{background:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--ink)}
+.tk i{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);margin-inline-start:4px}
+.badge.locked{opacity:.55;filter:grayscale(.4)}
+.ro{font-size:13px;color:#6a5a33;margin:10px 0 0}
+.net{background:#b3261e;color:#fff;padding:10px max(4vw,16px);font-weight:700;font-size:14px}.net[hidden]{display:none}
+</style></head>
+<body>
+<div class="net" id="net" role="alert" hidden></div>
+<header class="band">
+<div class="top"><div><h1>工作室打卡牆</h1><p class="sub">刷卡上下班・每週行程・便條互相留話</p></div>
+<div class="who"><span class="iam" id="iam"></span><button id="inbox" class="chip" hidden></button><button id="setBtn" class="ghost">設定</button></div></div>
+<div class="ledbar"><span class="led" id="led">--:--:--</span><span class="ledmsg" id="ledMsg">請刷卡</span><span class="lamp" id="lamp"></span></div>
+</header>
+<nav class="sticky" id="jump" aria-label="快速跳轉"></nav>
+<section class="band" id="soon" style="padding-top:16px">
+<div class="sechead"><h2>3 天內要做好</h2><label class="only"><input type="checkbox" id="onlyMine"> 只看我的</label></div>
+<div class="soonlist" id="soonList"></div>
+</section>
+<section class="band" id="week" style="padding-top:8px">
+<div class="sechead"><h2>週行程大表</h2><button class="ghost" id="wPrev" aria-label="上一週">‹</button><span class="wlabel" id="wLabel"></span><button class="ghost" id="wNext" aria-label="下一週">›</button><button class="ghost" id="wNow">本週</button><button class="primary" id="addTask">＋ 新增事項</button></div>
+<div class="panel scroll"><table class="week" id="wk"></table></div>
+</section>
+<section class="band" style="padding-top:8px"><div class="zones" id="zones"></div></section>
+<section class="band" id="hist">
+<div class="sechead"><h2>打卡紀錄</h2><select id="histSel" aria-label="篩選成員"></select><button id="copyBtn" class="ghost">複製 CSV</button></div>
+<div class="panel"><table class="stack" id="histT"></table></div>
+<p class="foot" id="foot">目前放的是示範資料，可在「成員設定」一鍵清除。</p>
+</section>
+<div class="modal" id="modal" hidden><div id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+// ===== 設定 =====
+// 把 Google Apps Script 部署後拿到的「網頁應用程式網址」貼在引號裡（https://script.google.com/macros/s/.../exec）
+const API_URL = 'https://script.google.com/macros/s/AKfycbx3TevM3jDb_Uzm_mhLGDv2BEW-fGQHdtcs_weRLgeFQ6eHiYnGnA1IIl1FjjKJc2hA2g/exec';
+const POLL_MS = 15000; // 每 15 秒檢查一次有沒有別人的新資料
+// =================
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEMO={members:[{id:'a1',name:'美術一',team:'art'},{id:'a2',name:'美術二',team:'art'},{id:'p1',name:'程式一',team:'dev'},{id:'p2',name:'程式二',team:'dev'}],punches:[],notes:[],tasks:[]};
+let S={members:[],punches:[],notes:[],tasks:[]},ver=0,queue=[],saving=false,saveT=null,loaded=false;
+let me=store.get('me',null),code=store.get('teamCode','');
+const seen=new Set(store.get('seen',[]));
+const saveSeen=()=>store.set('seen',[...seen].slice(-300));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let busy=false,openId=null,wOff=0;
+const TEAM={art:'美術組',dev:'遊戲組'},COLORS=['yellow','pink','mint','blue'],WD=['一','二','三','四','五','六','日'];
+const team=m=>m.team==='dev'?'dev':'art';
+const mem=id=>S.members.find(m=>m.id===id)||{id,name:'?',team:'art'};
+const nm=id=>mem(id).name;
+const pad=n=>String(n).padStart(2,'0');
+const hm=iso=>{const d=new Date(iso);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const md=iso=>{const d=new Date(iso);return (d.getMonth()+1)+'/'+d.getDate()};
+const mdk=k=>{const [y,m,d]=k.split('-').map(Number);return m+'/'+d};
+const wdk=k=>{const [y,m,d]=k.split('-').map(Number);return WD[(new Date(y,m-1,d).getDay()+6)%7]};
+const today=()=>dk(Date.now());
+const key=n=>n.id+':'+n.replies.length;
+const dur=m=>m==null?'—':Math.floor(m/60)+':'+pad(m%60);
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v),isTime=v=>/^\d{2}:\d{2}$/.test(v);
+const tsort=(a,b)=>(a.date+(a.time||'99:99')).localeCompare(b.date+(b.time||'99:99'));
+const late=t=>!t.done&&t.date<today();
+const daysLeft=t=>{const [y,m,d]=t.date.split('-').map(Number),n=new Date();return Math.round((new Date(y,m-1,d)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)};
+const leftTxt=t=>{const d=daysLeft(t);return d<0?`逾期 ${-d} 天`:d===0?'今天到期':d===1?'明天到期':`剩 ${d} 天`};
+const soonTasks=onlyMe=>S.tasks.filter(t=>!t.done&&daysLeft(t)<=3&&(!onlyMe||t.who===me)).sort(tsort);
+const fix=s=>{s=s&&typeof s==='object'?s:{};for(const k of ['members','punches','notes','tasks'])if(!Array.isArray(s[k]))s[k]=[];if(!s.members.length)s.members=JSON.parse(JSON.stringify(DEMO.members));s.notes.forEach(n=>{if(!Array.isArray(n.replies))n.replies=[]});return s};
+const findN=id=>S.notes.find(x=>x.id===id),findT=id=>S.tasks.find(x=>x.id===id);
+
+// ----- 跟 Google 試算表溝通 -----
+async function api(body){
+  body.code=code;
+  if(!API_URL){
+    if(body.action==='get')return {ok:true,ver:store.get('demoVer',0),state:store.get('demoState',DEMO)};
+    store.set('demoState',body.state);const v=store.get('demoVer',0)+1;store.set('demoVer',v);return {ok:true,ver:v};
+  }
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  return r.json();
+}
+async function load(){
+  try{
+    const r=await api({action:'get'});
+    if(!r.ok){if(r.error==='code')askCode();else netMsg('讀取失敗：'+(r.error||'未知錯誤'));return false}
+    S=fix(r.state);ver=r.ver;if(!S.members.some(m=>m.id===me))me=null;loaded=true;netMsg('');return true;
+  }catch(e){netMsg('連不到資料庫，請確認網路或 API_URL 設定。');return false}
+}
+function act(fn,ms){try{fn(S)}catch(e){}queue.push(fn);render();scheduleSave(ms??600)}
+function scheduleSave(ms){clearTimeout(saveT);saveT=setTimeout(save,ms)}
+async function save(){
+  saveT=null;if(saving||!queue.length)return;saving=true;let failed=false;
+  try{
+    for(let i=0;i<4;i++){
+      const sent=queue.length;
+      const r=await api({action:'save',base:ver,state:S});
+      if(r.ok){ver=r.ver;queue.splice(0,sent);netMsg('');break}
+      if(r.conflict){S=fix(r.state);ver=r.ver;queue.forEach(f=>{try{f(S)}catch(e){}});render();continue}
+      if(r.error==='code'){askCode();break}
+      throw new Error(r.error);
+    }
+  }catch(e){failed=true;netMsg('還沒存進去（網路不穩？），稍後自動重試')}
+  saving=false;if(queue.length&&!saveT)scheduleSave(failed?8000:800);
+}
+async function poll(){
+  if(!loaded||saving||queue.length||document.hidden)return;
+  try{const r=await api({action:'get'});if(r.ok&&r.ver!==ver){S=fix(r.state);ver=r.ver;render();remind()}}catch(e){}
+}
+function netMsg(t){const f=$('#net');f.textContent=t;f.hidden=!t}
+function askCode(){
+  openModal(`<div class="paper"><h3>輸入團隊密碼</h3><p style="margin:0">這個網頁有設團隊密碼，問一下負責人吧。</p><input class="fld" id="cdi" type="password" autocomplete="off" aria-label="團隊密碼" style="margin-top:12px"><div class="row"><span class="sp"></span><button class="primary" id="cds">確定</button></div></div>`);
+  $('#cds').onclick=async()=>{code=$('#cdi').value.trim();store.set('teamCode',code);modal.hidden=true;if(await load()){render();start()}};
+}
+
+// ----- 打卡 -----
+function dayStats(id,day){
+  const ps=S.punches.filter(p=>p.who===id&&dk(p.t)===day).sort((a,b)=>new Date(a.t)-new Date(b.t));
+  let mins=0,open=null,first=null,last=null;
+  for(const p of ps){if(p.type==='in'){if(!first)first=p.t;open=p.t}else{last=p.t;if(open){mins+=(new Date(p.t)-new Date(open))/6e4;open=null}}}
+  const live=!!open&&day===today();if(live)mins+=(Date.now()-new Date(open))/6e4;
+  return {n:ps.length,first,last,open:!!open,live,mins:ps.length?Math.round(mins):null};
+}
+const status=s=>!s.n?{k:'none',t:'未打卡'}:s.open?{k:'on',t:'上班中'}:{k:'off',t:'已下班'};
+
+// ----- 畫面 -----
+function renderHeader(){
+  const mm=me&&S.members.find(m=>m.id===me);$('#iam').textContent=mm?`我是 ${mm.name}（${TEAM[team(mm)]}）`:'還沒選角色';
+  const c=S.notes.filter(n=>me&&n.unread===me).length,b=$('#inbox');b.hidden=!c;b.textContent=c+' 張便條等你看';
+  const soonAll=soonTasks(false).length,soonMine=me?soonTasks(true).length:0;
+  $('#jump').innerHTML=`<button class="${soonMine?'hot':''}" data-jump="soon">3 天內要交 ${soonAll}${me?`（我 ${soonMine}）`:''}</button><button data-jump="week">週行程</button>`+(me?`<button class="mine" data-jump="${esc(me)}">我的區域</button>`:'')+S.members.filter(m=>m.id!==me).map(m=>`<button class="t-${team(m)}" data-jump="${esc(m.id)}"><span class="dot"></span>${esc(m.name)}</button>`).join('')+'<button data-jump="hist">打卡紀錄</button>';
+  const p=[...S.punches].sort((a,b)=>new Date(b.t)-new Date(a.t))[0];
+  $('#ledMsg').textContent=p?`最後刷卡：${nm(p.who)}　${p.type==='in'?'上班':'下班'} ${md(p.t)} ${hm(p.t)}`:'請刷卡';
+}
+function weekDays(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+wOff*7);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return dk(x)})}
+function chip(t){return `<button class="tk t-${team(mem(t.who))}${t.done?' done':''}${late(t)?' late':''}" data-task="${esc(t.id)}">${t.time?`<b>${esc(t.time)}</b>`:''}${esc(t.title)}${t.done?'':`<i>${leftTxt(t)}</i>`}</button>`}
+function renderSoon(){
+  const only=$('#onlyMine').checked&&!!me,list=soonTasks(only);
+  $('#soonList').innerHTML=list.length?list.map(t=>{const d=daysLeft(t),m=mem(t.who),mine=t.who===me;
+    return `<div class="soon t-${team(m)}${mine?' mine':''}"><div class="cd${d<0?' late':d===0?' zero':''}">${d<0?`<small>逾期</small><b>${-d}</b><small>天</small>`:d===0?'<b>今</b><small>天到期</small>':`<small>剩</small><b>${d}</b><small>天</small>`}</div><div class="sx"><b>${esc(t.title)}</b><small><span class="dot"></span>${esc(m.name)} · 週${wdk(t.date)} ${mdk(t.date)}${t.time?' '+esc(t.time):''}</small></div>${mine?`<label class="ckl"><input type="checkbox" data-done="${esc(t.id)}" aria-label="完成"></label>`:''}</div>`}).join(''):`<p class="none">${only?'你':'大家'} 3 天內沒有要交的事。</p>`;
+}
+function renderWeek(){
+  const days=weekDays(),td=today();
+  $('#wLabel').textContent=mdk(days[0])+' – '+mdk(days[6]);
+  $('#wk').innerHTML='<thead><tr><th>成員</th>'+days.map(k=>`<th class="${k===td?'tdy':''}">週${wdk(k)} ${mdk(k)}</th>`).join('')+'</tr></thead><tbody>'+S.members.map(m=>`<tr class="t-${team(m)}"><td><span class="dot"></span>${esc(m.name)}</td>`+days.map(k=>`<td class="${k===td?'tdy':''}">${S.tasks.filter(t=>t.who===m.id&&t.date===k).sort(tsort).map(chip).join('')}</td>`).join('')+'</tr>').join('')+'</tbody>';
+}
+function taskRow(t){
+  const d=daysLeft(t),flag=t.done?'':`<span class="flag ${d<0?'f-late':d===0?'f-today':'f-left'}">${leftTxt(t)}</span>`,mine=t.who===me;
+  return `<tr class="${t.done?'done':''}"><td class="ck"><label class="ckl"><input type="checkbox" data-done="${esc(t.id)}"${t.done?' checked':''}${mine?'':' disabled title="只能勾自己的事項"'} aria-label="完成"></label></td><td class="dl">週${wdk(t.date)} ${mdk(t.date)}${flag}</td><td class="dl num">${esc(t.time)||'—'}</td><td class="tt"><button class="tl" data-task="${esc(t.id)}">${esc(t.title)}</button></td></tr>`;
+}
+function noteHtml(n){
+  const c=COLORS.includes(n.color)?n.color:'yellow',r=Number(n.rot)||0;
+  return `<button class="note c-${c}${me&&n.unread===me?' new':''}" data-note="${esc(n.id)}" style="--r:${r}deg"><span class="pin"></span><span class="nfrom">來自 ${esc(nm(n.from))}</span><span class="ntext">${esc(n.text)}</span><span class="nmeta">${md(n.t)} ${hm(n.t)}${n.replies.length?' · '+n.replies.length+' 則回覆':''}</span></button>`;
+}
+function zoneHtml(m){
+  const s=dayStats(m.id,today()),st=status(s),ts=S.tasks.filter(t=>t.who===m.id).sort(tsort),open=ts.filter(t=>!t.done),done=ts.filter(t=>t.done).reverse();
+  const ns=S.notes.filter(n=>n.to===m.id);
+  return `<article class="zone t-${team(m)}" id="z-${esc(m.id)}"><div class="zhead"><h2>${esc(m.name)}</h2><span>${TEAM[team(m)]}</span>${m.id===me?'<span class="me">我的區域</span>':''}</div><div class="zbody">
+<div class="punchrow"><button class="badge${m.id===me?'':' locked'}" data-badge="${esc(m.id)}" aria-label="${esc(m.name)} 刷卡"${m.id===me?'':' aria-disabled="true" title="只能刷自己的工作證"'}><span class="hole"></span><span class="bandc">${TEAM[team(m)]}</span><span class="av">${esc(m.name.slice(0,1))}</span><span class="bn">${esc(m.name)}</span><span class="bs s-${st.k}">${st.t}</span></button>
+<div class="reader">${m.id===me?'點工作證刷卡（再刷一次＝下班）':'只有本人可以刷這張卡'}<div class="slot" data-slot="${esc(m.id)}"></div><div class="pst"><div><small>上班</small><b>${s.first?hm(s.first):'--:--'}</b></div><div><small>下班</small><b>${s.last&&!s.open?hm(s.last):'--:--'}</b></div><div><small>工時${s.live?'（進行中）':''}</small><b>${dur(s.mins)}</b></div></div></div></div>
+<div class="sheetp"><h3>事項細項表（未完成 ${open.length}）</h3>${open.length?`<table class="tasks"><thead><tr><th>完成</th><th>日期</th><th class="num">時間</th><th>事項</th></tr></thead><tbody>${open.map(taskRow).join('')}</tbody></table>`:'<p class="none">目前沒有待辦，加一件吧。</p>'}
+${done.length?`<details><summary>已完成 ${done.length} 項</summary><table class="tasks"><tbody>${done.map(taskRow).join('')}</tbody></table></details>`:''}
+${m.id!==me?'':`<form class="addf" data-add="${esc(m.id)}"><input type="date" name="d" value="${today()}" aria-label="日期" required><input type="time" name="h" aria-label="時間（可不填）"><input class="tin" name="x" maxlength="60" placeholder="要做好什麼？" aria-label="事項" required><button class="primary">新增</button></form>`}</div>
+<div><h3>便條（${ns.length}）</h3><div class="cork"><div class="notes">${ns.map(noteHtml).join('')||'<p class="empty">還沒有便條</p>'}</div>${m.id!==me?`<button class="lanebtn" data-write="${esc(m.id)}">＋ 留言給 ${esc(m.name)}</button>`:''}</div></div>
+</div></article>`;
+}
+function renderZones(){
+  const ae=document.activeElement,af=ae&&ae.closest&&ae.closest('.addf'),focusKey=af?[af.dataset.add,ae.name]:null;
+  const keep=[...document.querySelectorAll('.addf')].map(f=>[f.dataset.add,f.x.value,f.d.value,f.h.value]);
+  const order=me&&S.members.some(m=>m.id===me)?[mem(me),...S.members.filter(m=>m.id!==me)]:S.members;
+  $('#zones').innerHTML=order.map(zoneHtml).join('');
+  for(const [id,x,d,h] of keep){const f=document.querySelector(`.addf[data-add="${id}"]`);if(f){f.x.value=x;f.d.value=d;f.h.value=h}}
+  if(focusKey){const f=document.querySelector(`.addf[data-add="${focusKey[0]}"]`);if(f&&f[focusKey[1]])f[focusKey[1]].focus()}
+}
+function histRows(){
+  const days=[...new Set(S.punches.map(p=>dk(p.t)))].sort().reverse(),out=[];
+  for(const day of days)for(const m of S.members){const s=dayStats(m.id,day);if(s.n)out.push({day,id:m.id,name:m.name,team:TEAM[team(m)],...s})}
+  return out;
+}
+function renderHist(){
+  const sel=$('#histSel'),v=sel.value||'all';
+  sel.innerHTML='<option value="all">全部成員</option>'+S.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');sel.value=S.members.some(m=>m.id===v)?v:'all';
+  const rows=histRows().filter(r=>sel.value==='all'||r.id===sel.value).slice(0,80);
+  $('#histT').innerHTML='<thead><tr><th>日期</th><th>成員</th><th>組別</th><th class="num">上班</th><th class="num">下班</th><th class="num">工時</th></tr></thead><tbody>'+(rows.length?rows.map(r=>`<tr><td data-l="日期" style="white-space:nowrap">${r.day}</td><td data-l="成員">${esc(r.name)}</td><td data-l="組別">${r.team}</td><td data-l="上班" class="num">${r.first?hm(r.first):'—'}</td><td data-l="下班" class="num">${r.last&&!r.open?hm(r.last):'—'}</td><td data-l="工時" class="num">${dur(r.mins)}</td></tr>`).join(''):'<tr><td colspan="6">還沒有打卡紀錄</td></tr>')+'</tbody>';
+}
+function render(){if(!loaded)return;renderHeader();renderSoon();renderWeek();renderZones();renderHist()}
+
+let toastT;
+function toast(msg,actFn,label){
+  const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=msg;t.append(s);
+  if(actFn){const b=document.createElement('button');b.textContent=label||'打開';b.onclick=()=>{t.classList.remove('show');actFn()};t.append(b)}
+  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),actFn?7000:3500);
+}
+function beep(type){
+  try{const A=window.AudioContext||window.webkitAudioContext,ctx=new A();(type==='out'?[0,.16]:[0]).forEach(d=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=type==='in'?1046:784;g.gain.setValueAtTime(.12,ctx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d+.12);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+d);o.stop(ctx.currentTime+d+.13)})}catch(e){}
+}
+
+function swipe(id,btn){
+  if(id!==me){toast(me?'只能刷自己的工作證喔':'先選你是誰');if(!me)needMe(null);return}
+  if(busy)return;busy=true;
+  const type=dayStats(id,today()).open?'out':'in',t=new Date().toISOString();beep(type);
+  const done=()=>{
+    act(S=>S.punches.push({who:id,type,t}),300);
+    const led=$('#led'),lamp=$('#lamp');led.classList.remove('in','out');lamp.className='lamp';void led.offsetWidth;led.classList.add(type);lamp.classList.add(type);
+    $('#ledMsg').textContent=type==='in'?`早安，${nm(id)}！上班 ${hm(t)}`:`辛苦了，${nm(id)}！下班 ${hm(t)}`;
+    toast(`${nm(id)} ${type==='in'?'上班':'下班'}打卡 ${hm(t)}`);
+    setTimeout(()=>lamp.className='lamp',2400);busy=false;
+  };
+  const slot=document.querySelector(`[data-slot="${id}"]`);
+  if(RM||!btn||!slot){done();return}
+  const r=btn.getBoundingClientRect(),sl=slot.getBoundingClientRect();
+  const c=btn.cloneNode(true);c.classList.add('flying');Object.assign(c.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+  document.body.append(c);btn.style.opacity='.25';
+  const dx=sl.left+30-(r.left+r.width/2),dy=sl.top+sl.height/2-(r.top+r.height/2),run=Math.max(60,sl.width-60);
+  c.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(.55)`,offset:.4},{transform:`translate(${dx+run}px,${dy}px) scale(.55)`,offset:.82},{transform:`translate(${dx+run+20}px,${dy}px) scale(.55)`,opacity:0}],{duration:1100,easing:'ease-in-out'}).onfinish=()=>{c.remove();btn.style.opacity='';done()};
+}
+
+const modal=$('#modal'),sheet=$('#sheet');
+function openModal(html){sheet.innerHTML=html;modal.hidden=false;const f=sheet.querySelector('textarea,input:not([type=checkbox])');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
+function closeModal(){
+  if(!me){needMe(null);return}
+  modal.hidden=true;sheet.innerHTML='';
+  const id=openId;openId=null;const n=id&&findN(id);
+  if(n&&me&&n.unread===me){const who=me;seen.add(key(n));saveSeen();act(S=>{const x=S.notes.find(y=>y.id===id);if(x&&x.unread===who)x.unread=null},200)}
+}
+function needMe(then){
+  if(me){then&&then();return}
+  openModal(`<div class="paper"><h3>你是誰？</h3><p style="margin:0">選好之後就只能刷自己的卡、改自己的事項。選錯可以到「設定 → 換角色」。</p><div class="pick" style="margin-top:14px">${S.members.map(m=>`<button class="pickme t-${team(m)}" data-me="${esc(m.id)}">${esc(m.name)}<small>${TEAM[team(m)]}</small></button>`).join('')}</div></div>`);
+  sheet.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{modal.hidden=true;setMe(b.dataset.me);then&&then()});
+}
+function setMe(id){me=id;store.set('me',id);render();remind()}
+
+function openTask(id,who){
+  if(!me){needMe(()=>openTask(id));return}
+  const t=findT(id)||{id:null,who:me,title:'',date:today(),time:'',done:false};
+  if(t.who!==me){const m=mem(t.who);openModal(`<div class="paper"><h3>${esc(t.title)}</h3><p style="margin:0"><span class="dot t-${team(m)}"></span>${esc(m.name)} 負責 · 週${wdk(t.date)} ${mdk(t.date)}${t.time?' '+esc(t.time):''}</p><p style="margin:6px 0 0;font-weight:700">${t.done?'已完成':leftTxt(t)}</p><p class="ro">這是別人的事項，只有本人可以修改。</p><div class="row"><span class="sp"></span><button class="ghost" data-close>關閉</button></div></div>`);return}
+  openModal(`<div class="paper"><h3>${t.id?'編輯事項':'新增我的事項'}</h3><input type="hidden" id="fw" value="${esc(me)}"><div class="g2"><div><span class="lbl">日期</span><input type="date" id="fd" value="${esc(t.date)}"></div><div><span class="lbl">時間（可不填）</span><input type="time" id="fh" value="${esc(t.time)}"></div></div><span class="lbl">要做好什麼</span><input class="fld" id="fx" maxlength="60" value="${esc(t.title)}"><label class="ckrow"><input type="checkbox" id="fc"${t.done?' checked':''}>已完成</label><div class="row">${t.id?'<button class="ghost danger" id="fdel">刪除</button>':''}<span class="sp"></span><button class="ghost" data-close>取消</button><button class="primary" id="fsv">儲存</button></div></div>`);
+  $('#fsv').onclick=()=>{
+    const title=$('#fx').value.trim(),date=$('#fd').value,time=$('#fh').value;
+    if(!title){toast('請寫要做的事');return}if(!isDate(date)){toast('請選日期');return}
+    const v={who:$('#fw').value,title,date,time:isTime(time)?time:'',done:$('#fc').checked},tid=t.id||uid('t');
+    modal.hidden=true;
+    act(S=>{const x=S.tasks.find(y=>y.id===tid);if(x)Object.assign(x,v);else if(!t.id)S.tasks.push({id:tid,...v})});
+    toast(t.id?'事項已更新':`已加到 ${nm(v.who)} 的細項表`);
+  };
+  const del=$('#fdel');if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='再按一次刪除';return}modal.hidden=true;act(S=>{S.tasks=S.tasks.filter(x=>x.id!==t.id)});toast('事項已刪除')};
+}
+
+function openCompose(to){
+  needMe(()=>{
+    const others=S.members.filter(m=>m.id!==me);if(!others.some(m=>m.id===to))to=null;
+    let color=COLORS[Math.floor(Math.random()*4)];
+    openModal(`<div class="paper c-${color}" id="cp"><span class="pin"></span><h3>寫一張便條</h3><span class="lbl">貼給誰</span><div class="tos">${others.map(m=>`<button type="button" class="to${m.id===to?' on':''}" data-to="${esc(m.id)}">${esc(m.name)}<small>${TEAM[team(m)]}</small></button>`).join('')}</div><span class="lbl">便條顏色</span><div class="sw">${COLORS.map(c=>`<button type="button" class="swc c-${c}${c===color?' on':''}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div><textarea class="lined" id="ct" maxlength="140" placeholder="想跟他說什麼？" aria-label="便條內容"></textarea><div class="row"><span class="cnt" id="cc">0/140</span><span class="sp"></span><button class="ghost" data-close>取消</button><button class="primary" id="cpost">貼上去</button></div></div>`);
+    const cp=$('#cp'),ct=$('#ct');
+    sheet.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{to=b.dataset.to;sheet.querySelectorAll('[data-to]').forEach(x=>x.classList.toggle('on',x===b))});
+    sheet.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;cp.className='paper c-'+color;sheet.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
+    ct.oninput=()=>$('#cc').textContent=ct.value.length+'/140';
+    $('#cpost').onclick=()=>{
+      const text=ct.value.trim();
+      if(!to){toast('先選要貼給誰');return}if(!text){toast('便條還是空白的');ct.focus();return}
+      const n={id:uid('n'),from:me,to,text,color,t:new Date().toISOString(),rot:(Math.random()*8-4).toFixed(1),unread:to,replies:[]};
+      modal.hidden=true;sheet.innerHTML='';seen.add(key(n));saveSeen();
+      act(S=>{if(!S.notes.some(x=>x.id===n.id))S.notes.unshift(JSON.parse(JSON.stringify(n)))},1500);
+      stick(n,()=>toast(`已貼到 ${nm(to)} 的區域，他打開網頁就會收到提醒`));
+    };
+  });
+}
+function stick(n,cb){
+  const el=document.querySelector(`[data-note="${n.id}"]`);
+  if(!el||RM){cb();return}
+  el.scrollIntoView({block:'center'});
+  const r=el.getBoundingClientRect(),c=el.cloneNode(true);
+  c.classList.add('flying');Object.assign(c.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+  el.style.visibility='hidden';document.body.append(c);
+  const cx=innerWidth/2-(r.left+r.width/2),cy=innerHeight/2-(r.top+r.height/2),rot=Number(n.rot)||0;
+  c.animate([{transform:`translate(${cx}px,${cy}px) scale(1.9) rotate(-8deg)`,opacity:0},{transform:`translate(${cx}px,${cy}px) scale(1.7) rotate(-5deg)`,opacity:1,offset:.25},{transform:`translate(0,0) scale(1.07) rotate(${rot}deg)`,offset:.85},{transform:`rotate(${rot}deg)`}],{duration:950,easing:'cubic-bezier(.3,.7,.3,1)'}).onfinish=()=>{c.remove();const e2=document.querySelector(`[data-note="${n.id}"]`);if(e2){e2.style.visibility='';e2.classList.add('stuck')}cb()};
+}
+function openNote(id){
+  const n=findN(id);if(!n)return;openId=id;
+  const c=COLORS.includes(n.color)?n.color:'yellow',mine=me&&(me===n.from||me===n.to);
+  openModal(`<div class="paper c-${c}"><span class="pin"></span><p class="vmeta">${esc(nm(n.from))} → ${esc(nm(n.to))} · ${md(n.t)} ${hm(n.t)}</p><p class="vtext">${esc(n.text)}</p><ol class="replies">${n.replies.map(r=>`<li><b>${esc(nm(r.from))}</b>${esc(r.text)}<time>${md(r.t)} ${hm(r.t)}</time></li>`).join('')}</ol>${mine?'<div class="rrow"><input id="rt" maxlength="100" placeholder="直接寫在便條上回覆…" aria-label="回覆"><button class="primary" id="rs">回覆</button></div>':'<p class="ro">這是別人之間的便條，只能看，不能回覆或撕掉。</p>'}<div class="row">${mine?'<button class="ghost danger" id="tear">撕掉</button>':''}<span class="sp"></span><button class="ghost" data-close>關閉</button></div></div>`);
+  if(!mine)return;
+  const rt=$('#rt'),send=()=>needMe(()=>{
+    const text=rt.value.trim();if(!text)return;
+    const who=me,rep={from:who,text,t:new Date().toISOString()},cur=findN(id);if(!cur)return;
+    const target=who===cur.to?cur.from:cur.to;
+    act(S=>{const x=S.notes.find(y=>y.id===id);if(!x||x.replies.some(r=>r.t===rep.t&&r.from===who))return;x.replies.push({...rep});const tg=who===x.to?x.from:x.to;x.unread=tg===who?null:tg},300);
+    const after=findN(id);if(after){seen.add(key(after));saveSeen()}
+    openNote(id);toast(`已回覆，會提醒 ${nm(target)}`);
+  });
+  $('#rs').onclick=send;rt.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}};
+  const tear=$('#tear');if(tear)tear.onclick=()=>{
+    if(!tear.dataset.sure){tear.dataset.sure=1;tear.textContent='再按一次撕掉';return}
+    openId=null;modal.hidden=true;sheet.innerHTML='';act(S=>{S.notes=S.notes.filter(x=>x.id!==id)},200);toast('便條已撕掉');
+  };
+}
+function openSettings(){
+  if(!me){needMe(null);return}
+  const mm=mem(me);
+  openModal(`<div class="paper"><h3>設定</h3><span class="lbl">我的名字（${TEAM[team(mm)]}）</span><input class="fld" id="myName" maxlength="12" value="${esc(mm.name)}"><div class="row"><button class="ghost danger" id="sw">換角色</button><span class="sp"></span><button class="ghost" data-close>取消</button><button class="primary" id="sv">儲存</button></div><p class="ro">「換角色」只在選錯人或換手機時用。</p></div>`);
+  $('#sv').onclick=()=>{const v=$('#myName').value.trim(),who=me;modal.hidden=true;if(v&&v!==mm.name){act(S=>{const x=S.members.find(m=>m.id===who);if(x)x.name=v},100);toast('名字已更新')}};
+  const w=$('#sw');w.onclick=()=>{if(!w.dataset.sure){w.dataset.sure=1;w.textContent='確定要換角色？';return}me=null;store.set('me',null);modal.hidden=true;render();needMe(null)};
+}
+function remind(){
+  if(!me)return;
+  const fresh=S.notes.filter(n=>n.unread===me&&!seen.has(key(n)));if(!fresh.length)return;
+  fresh.forEach(n=>{const el=document.querySelector(`[data-note="${n.id}"]`);if(el)el.classList.add('fresh');seen.add(key(n))});saveSeen();
+  const n=fresh[0],last=n.replies[n.replies.length-1];
+  toast((last?`${nm(last.from)} 回覆了便條`:`${nm(n.from)} 貼了一張便條給你`)+(fresh.length>1?`（共 ${fresh.length} 張新的）`:''),()=>openNote(n.id),'去看看');
+}
+
+document.addEventListener('click',e=>{
+  if(e.target===modal){closeModal();return}
+  const t=e.target.closest('button');if(!t||t.classList.contains('flying')||!loaded)return;
+  const d=t.dataset;
+  if(d.badge)swipe(d.badge,t);
+  else if(d.note)openNote(d.note);
+  else if(d.task)openTask(d.task);
+  else if(d.write)openCompose(d.write);
+  else if(d.jump){const el=document.getElementById(['hist','soon','week'].includes(d.jump)?d.jump:'z-'+d.jump);if(el)el.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
+  else if(t.hasAttribute('data-close'))closeModal();
+  else if(t.id==='addTask')openTask(null);
+  else if(t.id==='wPrev'||t.id==='wNext'||t.id==='wNow'){wOff=t.id==='wNow'?0:wOff+(t.id==='wPrev'?-1:1);renderWeek()}
+  else if(t.id==='setBtn')openSettings();
+  else if(t.id==='inbox'){const n=S.notes.find(x=>x.unread===me);if(n)openNote(n.id)}
+  else if(t.id==='copyBtn'){
+    const csv='日期,成員,組別,上班,下班,工時(分鐘)\n'+histRows().map(r=>[r.day,r.name,r.team,r.first?hm(r.first):'',r.last&&!r.open?hm(r.last):'',r.mins??''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+    navigator.clipboard.writeText(csv).then(()=>toast('已複製，可貼到試算表'),()=>toast('這裡無法複製'));
+  }
+});
+document.addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.done;if(!id)return;
+  const v=e.target.checked,t=findT(id);
+  if(!t||t.who!==me){e.target.checked=!v;toast('只能勾自己的事項');return}
+  act(S=>{const x=S.tasks.find(y=>y.id===id);if(x)x.done=v},1200);
+  if(t)toast(v?`完成：${t.title}`:`改回未完成：${t.title}`);
+});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('.addf');if(!f)return;e.preventDefault();
+  const title=f.x.value.trim(),date=f.d.value,time=f.h.value,who=f.dataset.add;
+  if(who!==me){toast('只能新增自己的事項');return}
+  if(!title||!isDate(date)){toast('請填日期和事項');return}
+  const task={id:uid('t'),who,title,date,time:isTime(time)?time:'',done:false};
+  f.x.value='';f.h.value='';
+  act(S=>{if(!S.tasks.some(x=>x.id===task.id))S.tasks.push({...task})},800);toast(`已加到 ${nm(who)} 的細項表`);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)closeModal()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+window.addEventListener('beforeunload',e=>{if(queue.length){e.preventDefault();e.returnValue=''}});
+$('#onlyMine').onchange=renderSoon;
+$('#histSel').onchange=renderHist;
+
+const tick=()=>{const d=new Date();$('#led').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+tick();setInterval(tick,1000);
+let started=false;
+function start(){
+  if(started)return;started=true;
+  setInterval(()=>{if(!document.activeElement||!document.activeElement.closest('.addf'))renderZones()},60000);
+  setInterval(poll,POLL_MS);
+  setTimeout(()=>{remind();if(!me)needMe(null)},400);
+}
+if(!API_URL)$('#foot').textContent='示範模式：還沒接上 Google 試算表，資料只存在這支手機／這台電腦。';
+load().then(ok=>{if(ok){render();start()}});
+}
+</script>
+</body>
+</html>
